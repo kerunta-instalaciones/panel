@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<!-- © 2026 Mario. Todos los derechos reservados. Programa bajo licencia: prohibida su copia, modificación, distribución o uso fuera de la instalación autorizada. -->
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<script>
+  // Como página de la app (no dentro de Google): solo puede hablar con el programa de la empresa en Google. Si algún día se
+  // colara código ajeno, no podría mandar los datos a ningún otro sitio. Dentro de Google no se pone (Google pone las suyas).
+  if (!/(^|\.)googleusercontent\.com$|(^|\.)google\.com$/.test(location.hostname)) {
+    const m = document.createElement('meta');
+    m.httpEquiv = 'Content-Security-Policy';
+    m.content = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
+      "connect-src https://script.google.com https://script.googleusercontent.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
+    document.head.appendChild(m);
+  }
+</script>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f5fa8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Panel">
+<link rel="manifest" href="panel.webmanifest">
+<link rel="icon" href="panel-icono-192.png">
+<link rel="apple-touch-icon" href="panel-apple-touch-icon.png">
+<title>Registro de jornada</title>
+<style>
+  :root { --fondo:#f4f6f8; --carta:#fff; --texto:#1b1f24; --suave:#5d6673; --linea:#e1e5ea; --azul:#1f5fa8; --azulClaro:#e8f0fa;
+          --verde:#1f8a4c; --verdeClaro:#e6f4ec; --rojo:#c0392b; --rojoClaro:#fbeae8; --aviso:#9a6700; --avisoClaro:#fdf3d8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo:#14161a; --carta:#1e2126; --texto:#eceff2; --suave:#9aa3ad; --linea:#31353c; --azul:#6aa6ec; --azulClaro:#22303f;
+            --verde:#2ea866; --verdeClaro:#1d3226; --rojo:#e05a4b; --rojoClaro:#3a2220; --aviso:#e0a526; --avisoClaro:#35291a; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fondo); color:var(--texto); font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { background:var(--carta); border-bottom:1px solid var(--linea); }
+  .barra { max-width:1100px; margin:0 auto; padding:14px 20px 0; }
+  .titulo { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:1.25rem; margin:0; }
+  .etiqueta { font-size:.78rem; font-weight:600; padding:3px 10px; border-radius:99px; background:var(--azulClaro); color:var(--azul); }
+  .etiqueta.gestor { background:var(--avisoClaro); color:var(--aviso); }
+  .actual { margin-left:auto; color:var(--suave); font-size:.82rem; display:flex; align-items:center; gap:10px; }
+  nav { display:flex; gap:2px; overflow-x:auto; margin-top:10px; }
+  nav button { font:inherit; background:none; border:0; border-bottom:3px solid transparent; padding:10px 14px; cursor:pointer;
+               color:var(--suave); white-space:nowrap; }
+  nav button:hover { color:var(--texto); }
+  nav button[aria-selected=true] { color:var(--azul); border-bottom-color:var(--azul); font-weight:600; }
+  nav .n { background:var(--rojo); color:#fff; border-radius:99px; font-size:.72rem; padding:1px 7px; margin-left:6px; }
+  main { max-width:1100px; margin:0 auto; padding:20px 20px 60px; }
+  :focus-visible { outline:3px solid var(--azul); outline-offset:2px; }
+  h2 { font-size:1.05rem; margin:26px 0 10px; }
+  h2:first-child { margin-top:0; }
+  .tarjetas { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:6px; }
+  .tarjeta { background:var(--carta); border:1px solid var(--linea); border-radius:14px; padding:16px 18px; }
+  .tarjeta b { display:block; font-size:1.9rem; line-height:1.15; font-variant-numeric:tabular-nums; }
+  .tarjeta span { color:var(--suave); font-size:.88rem; }
+  .tarjeta.alerta { border-color:var(--rojo); } .tarjeta.alerta b { color:var(--rojo); }
+  .tarjeta.pulsable { cursor:pointer; }
+  .banda { padding:11px 14px; border-radius:12px; background:var(--avisoClaro); border:1px solid var(--aviso); margin:10px 0; }
+  .banda.mala { background:var(--rojoClaro); border-color:var(--rojo); }
+  .banda.buena { background:var(--verdeClaro); border-color:var(--verde); }
+  .tabla { background:var(--carta); border:1px solid var(--linea); border-radius:14px; overflow:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; color:var(--suave); font-weight:600;
+       padding:10px 14px; border-bottom:1px solid var(--linea); white-space:nowrap; }
+  td { padding:10px 14px; border-bottom:1px solid var(--linea); font-variant-numeric:tabular-nums; vertical-align:top; }
+  tr:last-child td { border-bottom:0; }
+  tbody tr.click { cursor:pointer; } tbody tr.click:hover { background:var(--azulClaro); }
+  td.num, th.num { text-align:right; white-space:nowrap; }
+  tfoot td { font-weight:700; background:var(--azulClaro); }
+  .pastilla { display:inline-block; font-size:.8rem; font-weight:600; padding:2px 10px; border-radius:99px; white-space:nowrap; }
+  .dentro { background:var(--verdeClaro); color:var(--verde); } .fuera { background:var(--fondo); color:var(--suave); }
+  .olvido, .rev { background:var(--avisoClaro); color:var(--aviso); }
+  .anulado { text-decoration:line-through; color:var(--suave); }
+  .suave { color:var(--suave); font-size:.88rem; }
+  .vacio { padding:22px; color:var(--suave); text-align:center; }
+  .herramientas { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0 0 14px; }
+  .herramientas .espacio { flex:1; }
+  button.b, select, input, a.b { font:inherit; }
+  button.b, a.b { padding:8px 14px; border-radius:10px; border:1px solid var(--linea); background:var(--carta); color:var(--texto);
+                  cursor:pointer; text-decoration:none; display:inline-block; }
+  button.b:hover { border-color:var(--azul); }
+  button.b.pri { background:var(--azul); border-color:var(--azul); color:#fff; font-weight:600; }
+  button.b.ok { background:var(--verde); border-color:var(--verde); color:#fff; font-weight:600; }
+  button.b.mal { color:var(--rojo); border-color:var(--rojo); }
+  button.b:disabled { opacity:.5; cursor:wait; }
+  select, input[type=text], input[type=password], input[type=date], input[type=time] { padding:8px 10px; border-radius:10px; border:1px solid var(--linea);
+                  background:var(--carta); color:var(--texto); min-width:0; }
+  label { display:block; font-size:.85rem; color:var(--suave); margin:12px 0 4px; }
+  .mes { display:flex; align-items:center; gap:6px; }
+  .mes strong { min-width:150px; text-align:center; }
+  .mes strong::first-letter { text-transform:uppercase; }
+  .caja { background:var(--carta); border:1px solid var(--linea); border-radius:14px; padding:16px 18px; margin-bottom:14px; }
+  .fila-form { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+  .fila-form > div { display:flex; flex-direction:column; }
+  .fila-form label { margin-top:0; }
+  .tipos { display:flex; gap:6px; }
+  .tipos button { padding:8px 16px; border-radius:10px; border:2px solid var(--linea); background:var(--carta); color:var(--texto); font:inherit; cursor:pointer; }
+  .tipos button[aria-pressed=true] { border-color:var(--azul); font-weight:600; }
+  .msg { margin:12px 0; padding:11px 14px; border-radius:12px; background:var(--verdeClaro); border:1px solid var(--verde); white-space:pre-line; }
+  .msg.error { background:var(--rojoClaro); border-color:var(--rojo); }
+  .aviso-t { font-weight:600; }
+  .acciones { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center; }
+  .acciones input { flex:1; min-width:180px; }
+  .enl { display:flex; align-items:center; gap:14px; flex-wrap:wrap; background:var(--carta); border:1px solid var(--linea); border-radius:14px; padding:14px 16px; margin-bottom:10px; }
+  .enl .ini { flex:none; width:42px; height:42px; border-radius:50%; background:var(--azulClaro); color:var(--azul); font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .enl .quien { flex:1 1 220px; min-width:0; }
+  .enl .quien b { display:block; }
+  .enl code { display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:4px; padding:2px 8px; border-radius:8px;
+              background:var(--fondo); color:var(--suave); font-size:.78rem; }
+  .enl .btns { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .enl button.b.pri { min-width:140px; }
+  .enl button.b.suelto { flex:0 0 100%; text-align:left; border-color:transparent; background:none; color:var(--rojo); font-size:.85rem; padding:8px 10px; }
+  .enl button.b.suelto:hover { text-decoration:underline; border-color:transparent; }
+  @media (max-width:640px) { .enl .btns { width:100%; } .enl .btns .b { flex:1; } }
+  /* Fichar desde el panel: la página de fichar de la app, dentro */
+  .fquien { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 10px; }
+  .fquien .espacio { flex:1; }
+  iframe.fichar { display:block; width:100%; max-width:560px; margin:0 auto; height:max(560px, calc(100dvh - 190px)); border:1px solid var(--linea);
+                  border-radius:14px; background:var(--carta); }
+  .soy { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:8px; margin-top:10px; }
+  .soy button.b { text-align:left; padding:12px 14px; }
+  .pie { max-width:1100px; margin:0 auto; padding:0 20px 50px; }
+  .pie details { background:var(--carta); border:1px solid var(--linea); border-radius:14px; padding:12px 16px; }
+  .pie summary { cursor:pointer; font-weight:600; }
+  .pie ol { margin:10px 0 0; padding-left:22px; } .pie li { margin:4px 0; }
+  .pie h3 { font-size:.95rem; margin:14px 0 4px; }
+  .cargando { color:var(--suave); padding:30px 0; text-align:center; }
+  /* en el móvil las pestañas no caben: una flecha en el borde dice que hay más */
+  nav.antes::before, nav.mas::after { position:sticky; flex:none; align-self:stretch; display:flex; align-items:center; padding:0 9px;
+                                      background:var(--carta); color:var(--azul); font-size:1.5rem; line-height:1; pointer-events:none; }
+  nav.antes::before { content:'‹'; left:0; box-shadow:6px 0 8px var(--carta); }
+  nav.mas::after { content:'›'; right:0; margin-left:auto; box-shadow:-6px 0 8px var(--carta); }
+  @media (max-width:640px) { .tarjetas { grid-template-columns:1fr 1fr; gap:8px; } .tarjeta { padding:11px 13px; } .tarjeta b { font-size:1.5rem; } }
+  @media (max-width:640px) { main { padding:14px 12px 50px; } .barra { padding:12px 12px 0; } th, td { padding:9px 10px; } }
+  @media print {
+    header .actual, nav, .herramientas, .acciones, .noimprimir { display:none !important; }
+    body { background:#fff; color:#000; } .tabla, .caja { border-color:#999; }
+  }
+</style>
+</head>
+<body data-clave="__CLAVE__">
+<header>
+  <div class="barra">
+    <div class="titulo">
+      <h1 id="empresa">Registro de jornada</h1><span class="etiqueta" id="rol" hidden></span>
+      <div class="actual"><span id="actualizado"></span><button class="b" id="recargar" type="button">Actualizar</button></div>
+    </div>
+    <nav id="pestanas" role="tablist" aria-label="Secciones"></nav>
+  </div>
+</header>
+<main id="vista"><div class="cargando">Cargando…</div></main>
+
+<script>
+(function () {
+  'use strict';
+  // Dos formas de abrirse: dentro de Google (los datos ya vienen en la página) o como página de la app (enlace
+  // …/panel.html#s=<programa>&p=<clave>: pide los datos al programa por internet; no depende de la sesión de Google).
+  const EN_GOOGLE = typeof google !== 'undefined' && !!google.script && !!google.script.run;
+  const HASH = new URLSearchParams(location.hash.slice(1));
+  // Fuera de Google, el acceso (programa + clave) sale del enlace y se recuerda en este dispositivo para que la app instalada
+  // arranque sin el «#…». La clave solo se guarda aquí (nunca se envía a ningún servidor aparte del programa de la empresa).
+  const GUARDA = 'panel_acceso';
+  const leerGuardado = () => { try { return JSON.parse(localStorage.getItem(GUARDA) || 'null') || {}; } catch (e) { return {}; } };
+  const acceso = {s: HASH.get('s') || '', p: HASH.get('p') || ''};
+  if (!EN_GOOGLE) {
+    if (acceso.s && acceso.p) {
+      try { localStorage.setItem(GUARDA, JSON.stringify(acceso)); } catch (e) { /* sin almacenamiento: vale el enlace */ }
+      // en el ordenador, la clave sale de la barra de direcciones (capturas, pantalla compartida, historial). En iPhone/iPad
+      // se deja: para instalar el panel como app, Safari guarda el enlace tal como está en la barra.
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!ios) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* nada */ } }
+    }
+    else { const g = leerGuardado(); acceso.s = g.s || ''; acceso.p = g.p || ''; }
+  }
+  const CLAVE = EN_GOOGLE ? document.body.getAttribute('data-clave') : acceso.p;
+  const PROGRAMA = acceso.s;
+  const INICIAL = "__DATOS__";
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const hm = ms => { const m = Math.floor(ms / 60000); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+  const dm = f => f.slice(8) + '/' + f.slice(5, 7);
+  const nombreMes = m => MESES[+m.slice(5, 7) - 1] + ' de ' + m.slice(0, 4);
+  const mesMas = (m, n) => { const t = +m.slice(0, 4) * 12 + (+m.slice(5, 7) - 1) + n; return Math.floor(t / 12) + '-' + String(t % 12 + 1).padStart(2, '0'); };
+
+  let D = typeof INICIAL === 'object' ? INICIAL : null, rol = D && D.rol, vista = 'hoy', cargaId = 0;
+  const E = {trab: 0, mes: '', regMes: '', regTrab: 0, regTexto: '', cId: 0, cFecha: '', cTipo: 'entrada', avisos: null, mesDatos: null, regDatos: null};
+
+  const SIN_RED = 'No se ha podido conectar. Comprueba la conexión y vuelve a intentarlo.';
+  // Lo ya consultado se recuerda un rato: al ir y volver entre trabajadores, meses y pestañas sale al instante. Corregir,
+  // anular o resolver un aviso lo olvida todo, y «Actualizar» también. Cada petición a Google tarda entre 1 y 3 segundos.
+  const MEMORIA = new Map(), MEMORIA_MS = 90000, CON_MEMORIA = {mes: 1, horas: 1, registro: 1, enlaces: 1};
+  const fallo = r => { const e = new Error((r && (r.texto || r.error)) || 'No se ha podido completar.'); e.pedir = !!(r && r.pedirClave); return e; };
+  function api(accion, args) {
+    const k = accion + JSON.stringify(args || {});
+    if (CON_MEMORIA[accion]) {
+      const m = MEMORIA.get(k);
+      if (m && Date.now() - m.t < MEMORIA_MS) return m.p;
+    }
+    const p = llamar(accion, args);
+    if (CON_MEMORIA[accion]) {
+      MEMORIA.set(k, {t: Date.now(), p: p});
+      p.catch(() => MEMORIA.delete(k));   // un error no se recuerda
+    } else if (accion === 'corregir' || accion === 'anular' || accion === 'resolver' || accion === 'inicio' || /^trab/.test(accion)) {
+      p.then(() => MEMORIA.clear(), () => {});
+    }
+    return p;
+  }
+  let PW = '';
+  // Quién de la empresa corrige: se pregunta una vez en cada dispositivo y va junto a la firma («… (panel web · Ana)»)
+  const QUIEN = 'panel_quien', ESCRIBE = {corregir: 1, anular: 1, resolver: 1, passGuardar: 1, passQuitar: 1, ubicacion: 1, lugarNuevo: 1, lugarQuitar: 1, modoFuera: 1, libreFuera: 1, lugarEditar: 1, trabAlta: 1, trabBaja: 1, trabVolver: 1, trabDatos: 1, trabEnlace: 1};
+  function quienSoy() {
+    let q = '';
+    try { q = localStorage.getItem(QUIEN) || ''; } catch (e) { /* sin almacenamiento */ }
+    if (!q) {
+      q = (window.prompt('¿Quién eres? Tu nombre quedará junto a lo que corrijas (solo se pregunta una vez en este dispositivo).') || '').trim().slice(0, 40);
+      if (q) { try { localStorage.setItem(QUIEN, q); } catch (e) { /* vale para esta vez */ } }
+    }
+    return q;
+  }
+  // Google a veces tarda mucho en contestar: a los 10 s se avisa y se ofrece reintentar; a los 90 s, lo que solo lee se da
+  // por perdido. Lo que escribe nunca se corta ni se repite solo: podría haberse guardado ya.
+  const AVISO_MS = 10000, TOPE_MS = 90000;
+  const SIN_RESPUESTA = 'Google no está respondiendo. Espera un momento y vuelve a intentarlo.';
+  function llamar(accion, args) {
+    const p = enviar(accion, args);
+    if (ESCRIBE[accion] || accion === 'recuperar' || accion === 'restablecer') return p;
+    const reintentable = e => Object.assign(e, {reintentar: true});
+    return new Promise((res, rej) => {
+      const t = setTimeout(() => rej(reintentable(new Error(SIN_RESPUESTA))), TOPE_MS);
+      p.then(r => { clearTimeout(t); res(r); }, e => { clearTimeout(t); rej(e.message === SIN_RED ? reintentable(e) : e); });
+    });
+  }
+  function enviar(accion, args) {
+    if (PW) args = Object.assign({}, args, {pw: PW});
+    if (ESCRIBE[accion]) args = Object.assign({}, args, {quien: quienSoy()});
+    if (EN_GOOGLE) {
+      return new Promise((res, rej) => google.script.run
+        .withSuccessHandler(r => (r && r.ok ? res(r) : rej(fallo(r))))
+        .withFailureHandler(() => rej(new Error(SIN_RED)))
+        .panelWeb(CLAVE, accion, args || {}));
+    }
+    if (!/^AKfyc[\w-]{20,200}$/.test(PROGRAMA) || !/^c[0-9a-f]{32}$/.test(CLAVE)) {
+      return Promise.reject(new Error('Enlace incompleto. Abre el enlace del panel tal como te lo dio la empresa.'));
+    }
+    // text/plain: petición «simple», sin permisos previos; sin cookies: no usa ninguna cuenta de Google del navegador
+    return fetch('https://script.google.com/macros/s/' + PROGRAMA + '/exec', {method: 'POST', headers: {'Content-Type': 'text/plain'},
+        body: JSON.stringify({p: CLAVE, accion: accion, args: args || {}}), credentials: 'omit', referrerPolicy: 'no-referrer'})
+      .then(r => r.json().catch(() => { throw new Error(SIN_RED); }), () => { throw new Error(SIN_RED); })
+      .then(r => { if (r && r.ok) return r; throw fallo(r); });
+  }
+  const error = e => '<div class="msg error">' + esc(e.message || e) + (e.reintentar ? ' <button type="button" class="b" data-reintentar>Reintentar</button>' : '') + '</div>';
+
+  // ───── descarga CSV (Excel en español: separador «;» y BOM) ─────
+  function descargar(nombre, filas) {
+    const celda = v => { v = String(v === null || v === undefined ? '' : v); if (/^(?:[=+@\t\r]|-(?![\d.]))/.test(v)) v = "'" + v; return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const blob = new Blob(['﻿' + filas.map(f => f.map(celda).join(';')).join('\r\n')], {type: 'text/csv;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  // ───── estructura ─────
+  function pestanas() {
+    const l = [['hoy', 'Hoy'], ['trab', 'Por trabajador'], ['horas', 'Horas por mes'], ['reg', 'Registro']];
+    if (rol === 'empresa') l.push(['avisos', 'Avisos'], ['corregir', 'Corregir'], ['enlaces', 'Enlaces'], ['ajustes', 'Ajustes']);
+    if (rol === 'empresa' && !EN_GOOGLE) l.unshift(['fichar', 'Fichar']);   // quien lleva el panel ficha aquí, sin otra app
+    if (rol === 'empresa' && D.plantilla) l.splice(l.length - 2, 0, ['plantilla', 'Plantilla']);
+    l.push(['integ', 'Garantía']);
+    $('pestanas').innerHTML = l.map(([k, t]) => '<button type="button" role="tab" data-v="' + k + '" aria-selected="' + (vista === k) + '">' + t +
+      (k === 'avisos' && D.avisosPendientes ? '<span class="n">' + D.avisosPendientes + '</span>' : '') + '</button>').join('');
+    verElegida();
+  }
+  function pistaPestanas() {
+    const n = $('pestanas');
+    n.classList.toggle('antes', n.scrollLeft > 4);
+    n.classList.toggle('mas', n.scrollLeft + n.clientWidth < n.scrollWidth - 4);
+  }
+  /** La pestaña elegida queda a la vista (sin mover la página). */
+  function verElegida() {
+    const n = $('pestanas'), b = n.querySelector('[aria-selected=true]');
+    n.classList.remove('antes', 'mas');
+    // dos veces: al aparecer las flechas, las pestañas se desplazan un poco
+    for (let i = 0; i < 2; i++) {
+      if (b && n.scrollWidth > n.clientWidth) n.scrollLeft = b.offsetLeft - n.offsetLeft - (n.clientWidth - b.offsetWidth) / 2;
+      pistaPestanas();
+    }
+  }
+  $('pestanas').addEventListener('scroll', pistaPestanas, {passive: true});
+  window.addEventListener('resize', pistaPestanas);
+  $('pestanas').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) ir(b.getAttribute('data-v')); });
+  $('recargar').addEventListener('click', () => { refrescar(); });
+
+  function ir(v) {
+    if (v === 'plantilla') { PL = null; plEdita = 0; }   // la plantilla, siempre recién leída
+    const deFichar = vista === 'fichar' && v !== 'fichar';
+    vista = v; pestanas(); window.scrollTo(0, 0);
+    if (deFichar) { MEMORIA.clear(); return refrescar(); }   // al volver de fichar, lo de hoy ya cuenta ese fichaje
+    pintar();
+  }
+  function pintar() {
+    const f = {hoy: vHoy, trab: vTrab, horas: vHoras, reg: vReg, avisos: vAvisos, corregir: vCorregir, enlaces: vEnlaces, fichar: vFichar, ajustes: vAjustes, integ: vInteg, plantilla: vPlantilla}[vista];
+    f();
+  }
+  async function refrescar() {
+    $('recargar').disabled = true;
+    try { D = await api('inicio'); rol = D.rol; cabecera(); pestanas(); E.mesDatos = E.regDatos = E.avisos = null; AJ = null; PL = null; pintar(); }
+    catch (e) { $('vista').innerHTML = error(e); }
+    $('recargar').disabled = false;
+  }
+  function cabecera() {
+    $('empresa').textContent = D.empresa;
+    const r = $('rol'); r.hidden = false; r.textContent = rol === 'gestor' ? 'Gestor externo · solo consulta' : 'Empresa';
+    r.className = 'etiqueta' + (rol === 'gestor' ? ' gestor' : '');
+    $('actualizado').textContent = 'Actualizado el ' + D.actualizado;
+    mudanza();
+  }
+  // El panel se ha mudado a su propia dirección (fuera de la carpeta de la app de fichar): la página antigua lo dice
+  function mudanza() {
+    const nueva = !EN_GOOGLE && D && /^https:\/\/[^#?]+\/$/.test(D.panel || '') ? D.panel : '';
+    const aqui = location.href.split(/[?#]/)[0].replace(/index\.html$/, '');
+    if (!nueva || aqui === nueva || $('mudanza')) return;
+    const b = document.createElement('div');
+    b.id = 'mudanza'; b.className = 'banda noimprimir'; b.style.margin = '10px 0 0';
+    b.innerHTML = '📲 <b>El panel tiene una dirección nueva.</b> Ábrelo e instálalo desde allí; después borra este icono. ' +
+      '<a class="b pri" target="_blank" rel="noopener" href="' + esc(nueva + '#s=' + encodeURIComponent(PROGRAMA) + '&p=' + encodeURIComponent(CLAVE)) + '">Abrir el panel nuevo</a>';
+    $('pestanas').before(b);
+  }
+
+  // ───── Hoy ─────
+  function vHoy() {
+    const r = D.resumen, rev = D.revisar;
+    let h = D.avisosPanel.map(t => '<div class="banda' + (/^❌|^⛔/.test(t) ? ' mala' : '') + '">' + esc(t) + '</div>').join('');
+    h += '<div class="tarjetas">' +
+      '<div class="tarjeta"><b>' + esc(r.dentro) + ' de ' + esc(r.activos) + '</b><span>Trabajando ahora</span></div>' +
+      (rol === 'empresa' ? '<div class="tarjeta pulsable' + (D.avisosPendientes ? ' alerta' : '') + '" data-ir="avisos"><b>' + esc(D.avisosPendientes) + '</b><span>Avisos de olvido por resolver</span></div>' : '') +
+      '<div class="tarjeta' + (r.revisar ? ' alerta' : '') + '"><b>' + r.revisar + '</b><span>Fichajes por revisar</span></div>' +
+      '<div class="tarjeta"><b>' + hm(r.mes) + ' h</b><span>Horas de ' + esc(D.mesNombre) + ' (incluye a quien está dentro)</span></div></div>';
+    if (rev.length) {
+      h += '<h2>Por revisar</h2><div class="tabla"><table><tbody>' + rev.map((x, i) =>
+        '<tr><td><b>' + esc(x.nombre) + '</b><br><span class="suave">' + esc(x.texto) + '</span></td><td class="num">' +
+        (rol === 'empresa' ? '<button type="button" class="b" data-corregir="' + i + '">Corregir</button> ' : '') +
+        '<button type="button" class="b" data-ver="' + i + '">Ver el mes</button></td></tr>').join('') + '</tbody></table></div>';
+    } else h += '<div class="banda buena" style="margin-top:14px">✅ No hay fichajes por revisar.</div>';
+    h += '<h2>Tu equipo</h2>';
+    if (!D.filas.length) h += '<div class="tabla"><div class="vacio">Aún no hay trabajadores dados de alta.</div></div>';
+    else {
+      h += '<div class="tabla"><table><thead><tr><th>Trabajador</th><th>Ahora</th><th class="num">Hoy</th><th class="num">Semana</th><th class="num">Mes</th><th>Último fichaje</th>' +
+        (D.ubicacion ? '<th>Dónde</th>' : '') + '</tr></thead><tbody>' + D.filas.map(f =>
+        '<tr class="click" data-trab="' + esc(f.id) + '"><td><b>' + esc(f.nombre) + '</b>' + (f.revisar ? ' <span class="pastilla rev">' + esc(f.revisar) + ' por revisar</span>' : '') + '</td><td>' +
+        (f.estado === 'dentro' ? '<span class="pastilla dentro">Dentro desde ' + esc(f.desde) + '</span>' :
+         f.estado === 'olvido' ? '<span class="pastilla olvido">Sin salida desde ' + esc(f.desde) + '</span>' : '<span class="pastilla fuera">Fuera</span>') +
+        '</td><td class="num">' + hm(f.hoy) + '</td><td class="num">' + hm(f.semana) + '</td><td class="num">' + hm(f.mes) + '</td><td>' + esc(f.ultimo) + '</td>' +
+        (D.ubicacion ? '<td>' + esc(f.lugar) + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>';
+    }
+    $('vista').innerHTML = h;
+  }
+  $('vista').addEventListener('click', e => {
+    const t = e.target.closest('[data-trab]'), v = e.target.closest('[data-ver]'), c = e.target.closest('[data-corregir]'), i = e.target.closest('[data-ir]');
+    if (i) return ir(i.getAttribute('data-ir'));
+    if (v) { const x = D.revisar[+v.getAttribute('data-ver')]; E.trab = x.id; E.mes = x.fecha.slice(0, 7); E.mesDatos = null; return ir('trab'); }
+    if (c) { const x = D.revisar[+c.getAttribute('data-corregir')]; E.cId = x.id; E.cFecha = x.fecha; return ir('corregir'); }
+    if (t && vista === 'hoy') { E.trab = +t.getAttribute('data-trab'); E.mes = D.mes; E.mesDatos = null; ir('trab'); }
+  });
+
+  // ───── selector de mes y de trabajador ─────
+  function selMes(mes, tope) {
+    return '<div class="mes"><button type="button" class="b" data-mes="-1" aria-label="Mes anterior">‹</button><strong>' + esc(nombreMes(mes)) +
+      '</strong><button type="button" class="b" data-mes="1" aria-label="Mes siguiente"' + (mes >= tope ? ' disabled' : '') + '>›</button></div>';
+  }
+  function selTrab(id, conTodos) {
+    return '<select id="selTrab" aria-label="Trabajador">' + (conTodos ? '<option value="0">Todos los trabajadores</option>' : '') +
+      D.trabajadores.map(t => '<option value="' + t.id + '"' + (t.id === id ? ' selected' : '') + '>' + esc(t.nombre) + '</option>').join('') + '</select>';
+  }
+
+  // ───── Por trabajador ─────
+  async function vTrab() {
+    if (!E.trab) E.trab = (D.filas[0] || D.trabajadores[0] || {}).id || 0;
+    if (!E.mes) E.mes = D.mes;
+    if (!E.trab) { $('vista').innerHTML = '<div class="tabla"><div class="vacio">Aún no hay trabajadores.</div></div>'; return; }
+    const yo = ++cargaId;
+    $('vista').innerHTML = '<div class="herramientas">' + selTrab(E.trab) + selMes(E.mes, D.mes) + '</div><div class="cargando">Cargando…</div>';
+    try {
+      const m = E.mesDatos && E.mesDatos.id === E.trab && E.mesDatos.mes === E.mes ? E.mesDatos : await api('mes', {id: E.trab, mes: E.mes});
+      if (yo !== cargaId) return;
+      E.mesDatos = m;
+      if (E.mes > '2000-01') setTimeout(() => api('mes', {id: E.trab, mes: mesMas(E.mes, -1)}).catch(() => {}), 800);   // el mes anterior, a punto para «‹»
+      let h = '<div class="herramientas">' + selTrab(E.trab) + selMes(E.mes, D.mes) + '<span class="espacio"></span>' +
+        '<button type="button" class="b" id="csvMes">Descargar para Excel</button><button type="button" class="b" id="imprimir">Imprimir</button>' +
+        (rol === 'empresa' ? '<button type="button" class="b" id="csvTodo" title="Todo lo que se guarda de esta persona: para cuando pida sus datos (derecho de acceso)">Todos sus datos</button>' : '') + '</div>';
+      h += '<h2>' + esc(m.nombre) + ' · ' + esc(m.mesNombre) + '</h2>';
+      if (!m.dias.length) h += '<div class="tabla"><div class="vacio">Sin fichajes este mes.</div></div>';
+      else {
+        h += '<div class="tabla"><table><thead><tr><th>Día</th><th>Entrada</th><th>Salida</th><th class="num">Horas</th><th>Incidencia</th>' +
+          (rol === 'empresa' ? '<th class="noimprimir"></th>' : '') + '</tr></thead><tbody>';
+        m.dias.forEach(d => d.tramos.forEach((x, i) => {
+          h += '<tr><td>' + (i === 0 ? '<b>' + esc(d.dia) + ' ' + dm(d.fecha) + '</b>' : '') + '</td><td>' + esc(x.ini) + '</td><td>' + (x.fin ? esc(x.fin) : '—') +
+            '</td><td class="num">' + esc(x.horas) + '</td><td>' + (x.incidencia ? '<span class="pastilla ' + (x.enCurso ? 'dentro' : 'rev') + '">' + esc(x.incidencia) + '</span>' : '') + '</td>' +
+            (rol === 'empresa' ? '<td class="num noimprimir">' + (i === 0 ? '<button type="button" class="b" data-dia="' + esc(d.fecha) + '">Corregir</button>' : '') + '</td>' : '') + '</tr>';
+        }));
+        h += '</tbody><tfoot><tr><td colspan="3">Total del mes</td><td class="num">' + esc(m.total) + '</td><td' + (rol === 'empresa' ? ' colspan="2"' : '') + '></td></tr></tfoot></table></div>';
+        h += '<h2>Horas por semana</h2><div class="tabla"><table><tbody>' + m.semanas.map(w =>
+          '<tr><td>Del ' + dm(w.desde) + ' al ' + dm(w.hasta) + '</td><td class="num"><b>' + esc(w.horas) + ' h</b></td><td class="suave">' +
+          [w.partida ? 'semana entera (incluye días de otro mes)' : '', w.sinSalida ? 'falta alguna salida' : ''].filter(Boolean).join(' · ') + '</td></tr>').join('') + '</tbody></table></div>';
+      }
+      $('vista').innerHTML = h;
+    } catch (e) { if (yo === cargaId) $('vista').innerHTML = error(e); }
+  }
+
+  // ───── Horas por mes ─────
+  async function vHoras() {
+    const yo = ++cargaId;
+    $('vista').innerHTML = '<div class="cargando">Cargando…</div>';
+    try {
+      const r = await api('horas');
+      if (yo !== cargaId) return;
+      let h = '<div class="herramientas"><span class="suave">Horas de las jornadas con entrada y salida, igual que en el informe mensual. El último mes va por lo trabajado hasta ahora.</span><span class="espacio"></span>' +
+        '<button type="button" class="b" id="csvHoras">Descargar para Excel</button></div>';
+      h += '<div class="tabla"><table><thead><tr><th>Trabajador</th>' + r.meses.map(m => '<th class="num">' + esc(m.nombre) + '</th>').join('') + '<th class="num">Total</th></tr></thead><tbody>' +
+        r.filas.map(f => '<tr><td><b>' + esc(f.nombre) + '</b></td>' + f.meses.map(x => '<td class="num">' + (x ? hm(x) : '—') + '</td>').join('') + '<td class="num"><b>' + hm(f.total) + '</b></td></tr>').join('') +
+        '</tbody><tfoot><tr><td>Total</td>' + r.total.map(x => '<td class="num">' + (x ? hm(x) : '—') + '</td>').join('') + '<td class="num">' + (r.suma ? hm(r.suma) : '—') + '</td></tr></tfoot></table></div>';
+      if (D.horasLugar) h += '<h2 style="margin-top:24px">Horas por lugar</h2><div id="porLugar"></div>';
+      $('vista').innerHTML = h;
+      if (D.horasLugar) vPorLugar();
+      $('csvHoras').addEventListener('click', () => descargar('horas-por-mes.csv',
+        [['Trabajador'].concat(r.meses.map(m => m.nombre), ['Total'])].concat(r.filas.map(f => [f.nombre].concat(f.meses.map(hm), [hm(f.total)])), [['Total'].concat(r.total.map(hm), [hm(r.suma)])])));
+    } catch (e) { if (yo === cargaId) $('vista').innerHTML = error(e); }
+  }
+
+  async function vPorLugar() {
+    if (!E.lugMes) E.lugMes = D.mes;
+    const mes = E.lugMes, caja = $('porLugar'), cab = '<div class="herramientas">' + selMes(mes, D.mes) +
+      '<span class="suave">Cada tramo cuenta en el lugar donde se fichó la entrada.</span><span class="espacio"></span><button type="button" class="b" id="csvLugar">Descargar para Excel</button></div>';
+    caja.innerHTML = cab + '<div class="cargando">Cargando…</div>';
+    try {
+      const r = await api('porLugar', {mes: mes});
+      if (!caja.isConnected || mes !== E.lugMes) return;
+      const suma = {};
+      r.filas.forEach(f => { suma[f.lugar] = (suma[f.lugar] || 0) + f.ms; });
+      let ant = null;
+      caja.innerHTML = cab + (r.filas.length ? '<div class="tabla"><table><thead><tr><th>Lugar</th><th>Trabajador</th><th class="num">Horas</th></tr></thead><tbody>' +
+        r.filas.map(f => { const nuevo = f.lugar !== ant; ant = f.lugar;
+          return '<tr><td>' + (nuevo ? '<b>' + esc(f.lugar) + '</b> <span class="suave">' + hm(suma[f.lugar]) + '</span>' : '') + '</td><td>' + esc(f.nombre) + '</td><td class="num">' + hm(f.ms) + '</td></tr>'; }).join('') +
+        '</tbody></table></div>' : '<div class="tabla"><div class="vacio">Ese mes no hay jornadas completas fichadas en ningún lugar.</div></div>');
+      $('csvLugar').onclick = () => descargar('horas-por-lugar-' + mes + '.csv', [['Lugar', 'N.º', 'Trabajador', 'Horas']].concat(r.filas.map(f => [f.lugar, f.id, f.nombre, hm(f.ms)])));
+    } catch (e) { if (caja.isConnected) caja.innerHTML = cab + error(e); }
+  }
+
+  // ───── Registro (todo lo apuntado) ─────
+  async function vReg() {
+    if (!E.regMes) E.regMes = D.mes;
+    const yo = ++cargaId, cab = () => '<div class="herramientas">' + selTrab(E.regTrab, true) + selMes(E.regMes, D.mes) +
+      '<input type="text" id="filtro" placeholder="Buscar en el motivo, el autor…" value="' + esc(E.regTexto) + '" aria-label="Buscar"><span class="espacio"></span>' +
+      '<button type="button" class="b" id="csvReg">Descargar para Excel</button></div>';
+    $('vista').innerHTML = cab() + '<div class="cargando">Cargando…</div>';
+    try {
+      const r = E.regDatos && E.regDatos.mes === E.regMes && E.regDatos.id === E.regTrab ? E.regDatos : await api('registro', {mes: E.regMes, id: E.regTrab || ''});
+      if (yo !== cargaId) return;
+      r.id = E.regTrab; E.regDatos = r;
+      // informe para la Inspección o la representación de los trabajadores: toda la plantilla, por fechas y sin DNI
+      const informe = D.informe ? '<div class="herramientas" style="margin-top:18px"><b>Para la Inspección o los representantes:</b> ' +
+        'jornadas de toda la plantilla, sin DNI. Del <input type="date" id="infDesde" aria-label="Desde"> al <input type="date" id="infHasta" aria-label="Hasta">' +
+        '<button type="button" class="b" id="csvInforme">Descargar</button></div>' : '';
+      $('vista').innerHTML = cab() + '<p class="suave" id="cuenta"></p><div class="tabla" id="tablaReg"></div>' + informe;
+      if (D.informe) {
+        $('infDesde').value = E.regMes + '-01'; $('infHasta').value = D.hoy;
+        $('csvInforme').onclick = async () => {
+          const b = $('csvInforme'); b.disabled = true;
+          try { const x = await api('informe', {desde: $('infDesde').value, hasta: $('infHasta').value}); descargar(x.nombre, x.filas); }
+          catch (er) { b.insertAdjacentHTML('afterend', error(er)); }
+          b.disabled = false;
+        };
+      }
+      const filtrar = () => {
+        const q = E.regTexto.toLowerCase(), l = r.filas.filter(f => !q || [f.nombre, f.motivo, f.autor, f.origen, f.tipo, f.lugar, f.cuando].join(' ').toLowerCase().includes(q));
+        $('cuenta').textContent = l.length + ' de ' + r.total + ' apuntes' + (r.truncado ? ' (se enseñan los ' + r.filas.length + ' más recientes; filtra por trabajador para ver el resto)' : '') +
+          '. Los fichajes anulados siguen en el registro, tachados: nada se borra.';
+        $('tablaReg').innerHTML = l.length ? '<table><thead><tr><th>N.º</th><th>Trabajador</th><th>Tipo</th><th>Hora del fichaje</th><th>Origen</th><th>Motivo / autor</th><th>Apuntado el</th></tr></thead><tbody>' +
+          l.map(f => '<tr class="' + (f.anulado ? 'anulado' : '') + '"><td>' + esc(f.id) + '</td><td>' + esc(f.nombre) + '</td><td>' + esc(f.tipo === 'anulacion' ? 'anulación del n.º ' + f.ref : f.tipo) + '</td><td>' + esc(f.cuando) +
+            '</td><td>' + esc(f.origen) + (f.lugar ? '<br><span class="suave">' + esc(f.lugar) + '</span>' : '') + '</td><td>' + esc(f.motivo) + (f.autor ? '<br><span class="suave">' + esc(f.autor) + '</span>' : '') +
+            '</td><td>' + esc(f.registrado) + '</td></tr>').join('') + '</tbody></table>' : '<div class="vacio">Nada que enseñar.</div>';
+        $('csvReg').onclick = () => descargar('registro-' + E.regMes + '.csv', [['N.º', 'Trabajador', 'Tipo', 'Hora del fichaje', 'Origen', 'Motivo', 'Autor', 'Anula al n.º', 'Apuntado el', 'Lugar', 'Anulado']]
+          .concat(l.map(f => [f.id, f.nombre, f.tipo, f.cuando, f.origen, f.motivo, f.autor, f.ref, f.registrado, f.lugar, f.anulado ? 'sí' : ''])));
+      };
+      filtrar();
+      $('filtro').addEventListener('input', e => { E.regTexto = e.target.value; filtrar(); });
+    } catch (e) { if (yo === cargaId) $('vista').innerHTML = cab() + error(e); }
+  }
+
+  // ───── Avisos de olvido (solo empresa) ─────
+  async function vAvisos() {
+    const yo = ++cargaId;
+    $('vista').innerHTML = '<div class="cargando">Cargando…</div>';
+    try {
+      const r = E.avisos || await api('avisos');
+      if (yo !== cargaId) return;
+      E.avisos = r;
+      const pend = r.avisos.filter(a => a.pendiente), hechos = r.avisos.filter(a => !a.pendiente);
+      let h = '<h2>Esperan tu respuesta</h2>';
+      if (!pend.length) h += '<div class="banda buena">✅ No hay avisos pendientes.</div>';
+      h += pend.map(a => '<div class="caja" data-aviso="' + esc(a.clave) + '"><div class="aviso-t">' + esc(a.nombre) + ' (n.º ' + esc(a.trabajador) + '): ' + (a.tipo === 'entrada' ? 'entrada' : 'salida') + ' del ' + esc(a.cuando) + '</div>' +
+        '<div class="suave">Pedido el ' + esc(a.pedido) + (a.enGestor ? ' · ahora lo tiene tu gestor (puedes resolverlo tú igualmente)' : '') + '</div>' +
+        '<p>«' + esc(a.motivo) + '»</p><div class="suave">Ese día tiene apuntado: ' + (a.dia.length ? a.dia.map(f => esc(f.hora) + ' ' + esc(f.tipo) + (f.anulado ? ' (anulado)' : '')).join(' · ') : 'nada') + '</div>' +
+        '<div class="acciones"><button type="button" class="b ok" data-res="aprobar">Aprobar</button><input type="text" placeholder="Motivo (si lo rechazas, lo verá el trabajador); sin datos de salud" maxlength="200" aria-label="Motivo"><button type="button" class="b mal" data-res="rechazar">Rechazar</button></div>' +
+        '<div class="resultado"></div></div>').join('');
+      h += '<h2>Resueltos en el último mes</h2>';
+      h += hechos.length ? '<div class="tabla"><table><thead><tr><th>N.º</th><th>Trabajador</th><th>Qué</th><th>Resultado</th><th>Resuelto</th></tr></thead><tbody>' + hechos.map(a =>
+        '<tr><td>' + esc(a.id) + '</td><td>' + esc(a.nombre) + '</td><td>' + esc(a.tipo) + ' del ' + esc(a.cuando) + '</td><td>' + esc(a.estado) + '</td><td>' + esc(a.resuelto) + '<br><span class="suave">' + esc(a.por) + '</span></td></tr>').join('') + '</tbody></table></div>'
+        : '<div class="tabla"><div class="vacio">Ninguno.</div></div>';
+      $('vista').innerHTML = h;
+    } catch (e) { if (yo === cargaId) $('vista').innerHTML = error(e); }
+  }
+  $('vista').addEventListener('click', e => {
+    const b = e.target.closest('[data-res]');
+    if (!b) return;
+    const caja = b.closest('[data-aviso]'), nota = caja.querySelector('input').value, dec = b.getAttribute('data-res');
+    caja.querySelectorAll('button').forEach(x => { x.disabled = true; });
+    api('resolver', {clave: caja.getAttribute('data-aviso'), decision: dec, nota: nota})
+      .then(() => { E.avisos = null; refrescar(); })
+      .catch(er => { caja.querySelectorAll('button').forEach(x => { x.disabled = false; }); caja.querySelector('.resultado').innerHTML = error(er); });
+  });
+
+  // ───── Enlaces de los trabajadores (solo empresa) ─────
+  // Son para MANDAR a cada trabajador, no para entrar desde la empresa: el enlace no se muestra entero ni es pulsable;
+  // se copia uno a uno con su botón y abrirlo exige confirmar (quien lo abre ficha como esa persona).
+  const mascara = u => 'Enlace personal ····' + u.slice(-6);
+  const iniciales = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('');
+  let ENLACES = [];
+  function copiar(txt, boton, rotulo) {
+    const ok = () => { boton.textContent = '✓ Copiado'; setTimeout(() => { boton.textContent = rotulo; }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => { window.prompt('Copia el enlace:', txt); });
+    else window.prompt('Copia el enlace:', txt);
+  }
+  async function vEnlaces() {
+    const yo = ++cargaId;
+    $('vista').innerHTML = '<div class="cargando">Cargando…</div>';
+    try {
+      const r = await api('enlaces');
+      if (yo !== cargaId) return;
+      ENLACES = r.enlaces;
+      let h = '<h2>Enlaces para instalar la app</h2><div class="banda">Cada enlace es <b>personal y para enviar a su trabajador</b>: lo abre en su móvil e instala la app. ' +
+        'No es para entrar desde la empresa: quien lo abre ficha como esa persona.</div>';
+      if (!ENLACES.length) h += '<div class="tabla"><div class="vacio">Aún no hay trabajadores dados de alta.</div></div>';
+      h += ENLACES.map((t, i) => '<div class="enl"><div class="ini" aria-hidden="true">' + esc(iniciales(t.nombre)) + '</div>' +
+        '<div class="quien"><b>' + esc(t.nombre) + '</b><span class="suave">n.º ' + esc(t.id) + '</span><br><code>' + esc(mascara(t.enlace)) + '</code></div>' +
+        '<div class="btns"><button type="button" class="b pri" data-copiar="' + i + '">Copiar enlace</button>' +
+        '<button type="button" class="b" data-whatsapp="' + i + '">WhatsApp</button>' +
+        '</div><button type="button" class="b suelto" data-abrir="' + i + '">🔒 Abrir como ' + (t.dni ? esc(t.dni) : 'este trabajador') + '…</button></div>').join('');
+      $('vista').innerHTML = h;
+    } catch (e) { if (yo === cargaId) $('vista').innerHTML = error(e); }
+  }
+  $('vista').addEventListener('click', e => {
+    const b = e.target.closest('[data-copiar],[data-whatsapp],[data-abrir]');
+    if (!b) return;
+    const t = ENLACES[+(b.getAttribute('data-copiar') || b.getAttribute('data-whatsapp') || b.getAttribute('data-abrir'))];
+    if (!t) return;
+    const uso = como => { api('enlaceUso', {id: t.id, como: como}).catch(() => {}); };
+    if (b.hasAttribute('data-copiar')) { uso('copiar'); copiar(t.enlace, b, 'Copiar enlace'); }
+    else if (b.hasAttribute('data-whatsapp')) {
+      uso('whatsapp');
+      window.open('https://wa.me/?text=' + encodeURIComponent('Hola ' + t.nombre.split(' ')[0] + ', este es tu enlace personal para fichar. Ábrelo en el móvil e instala la app: ' + t.enlace), '_blank', 'noopener');
+    } else if (window.confirm('Este enlace es de ' + t.nombre + ' y sirve para que ' + t.nombre.split(' ')[0] + ' fiche desde su móvil.\n\n' +
+        'Ábrelo solo para comprobar que funciona; no ficharás nada a menos que pulses el botón de fichar. ¿Abrirlo?')) {
+      uso('abrir');
+      window.open(t.enlace + '&n=1', '_blank', 'noopener');   // n=1: la app no se queda con este enlace en este dispositivo
+    }
+  });
+
+  // ───── Fichar (solo empresa y desde la app) ─────
+  // Quien lleva el panel y también ficha puede hacerlo aquí, con una sola app. Dentro va la misma página de fichar de la
+  // app (fichar.html, al lado del panel, sin cookies) con el enlace de esa persona. Quién es se elige una vez en cada dispositivo.
+  const MI_FICHAJE = 'panel_fichar';
+  const claveDe = enlace => (String(enlace || '').match(/[#?&]t=(t[0-9a-f]{32})(?:&|$)/) || [])[1] || '';
+  const leerJson = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const miFichaje = () => { const m = leerJson(MI_FICHAJE); return m && m.s === PROGRAMA && /^t[0-9a-f]{32}$/.test(m.t || '') ? m : null; };
+  let FICHAN = [];
+  async function vFichar() {
+    const yo = ++cargaId;
+    $('vista').innerHTML = '<div class="cargando">Cargando…</div>';
+    try {
+      const r = await api('enlaces');
+      if (yo !== cargaId) return;
+      ENLACES = r.enlaces;
+      FICHAN = ENLACES.map(t => ({id: t.id, nombre: t.nombre, t: claveDe(t.enlace)})).filter(t => t.t);
+      const m = miFichaje(), quien = m && FICHAN.find(t => t.t === m.t);
+      if (quien) return pintarFichar(quien);
+      if (m) { try { localStorage.removeItem(MI_FICHAJE); } catch (e) { /* nada */ } }
+      // si este dispositivo ya tenía la app de fichar con un enlace, se propone (sin darlo por bueno: podría ser de otro)
+      const f = leerJson('fichaje'), suyo = f && f.s === PROGRAMA && FICHAN.find(t => t.t === f.t);
+      elegirFichar(m ? 'Tu enlace de fichar ha cambiado (enlace nuevo o baja). Elige de nuevo quién eres.' : '', suyo);
+    } catch (e) { if (yo === cargaId) $('vista').innerHTML = error(e); }
+  }
+  function elegirFichar(texto, sugerido) {
+    let h = '<div class="caja" style="max-width:720px"><h2 style="margin-top:0">Fichar desde el panel</h2>' +
+      (texto ? '<div class="msg error">' + esc(texto) + '</div>' : '') +
+      '<p>Si tú también fichas, hazlo aquí y no necesitas la app de fichar. Elige quién eres: solo se pregunta una vez en este dispositivo.</p>' +
+      '<p class="suave">Lo que fiches aquí cuenta como fichaje de esa persona. Elige solo tu nombre.</p>';
+    if (sugerido) h += '<div class="banda buena">Este dispositivo ya tiene el enlace de fichar de <b>' + esc(sugerido.nombre) + '</b>. ' +
+      '<button type="button" class="b ok" data-soy="' + FICHAN.indexOf(sugerido) + '">Soy ' + esc(sugerido.nombre.split(' ')[0]) + '</button></div>';
+    h += FICHAN.length ? '<div class="soy">' + FICHAN.map((t, i) => '<button type="button" class="b" data-soy="' + i + '"><b>' + esc(t.nombre) +
+      '</b> <span class="suave">n.º ' + esc(t.id) + '</span></button>').join('') + '</div>'
+      : '<div class="vacio">Aún no hay trabajadores dados de alta.</div>';
+    $('vista').innerHTML = h + '</div>';
+  }
+  function pintarFichar(t) {
+    $('vista').innerHTML = '<div class="fquien noimprimir"><span>Fichando como <b>' + esc(t.nombre) + '</b> <span class="suave">n.º ' + esc(t.id) + '</span></span>' +
+      '<span class="espacio"></span><button type="button" class="b" data-fichar-cambiar>No soy yo</button></div>' +
+      '<iframe class="fichar" title="Fichar" allow="geolocation; clipboard-write" src="fichar.html#s=' + encodeURIComponent(PROGRAMA) + '&t=' + t.t + '"></iframe>';
+  }
+  $('vista').addEventListener('click', e => {
+    const b = e.target.closest('[data-soy],[data-fichar-cambiar]');
+    if (!b) return;
+    if (b.hasAttribute('data-fichar-cambiar')) {
+      try { localStorage.removeItem(MI_FICHAJE); } catch (e2) { /* nada */ }
+      return elegirFichar('', null);
+    }
+    const t = FICHAN[+b.getAttribute('data-soy')];
+    if (!t || !window.confirm('Vas a fichar como ' + t.nombre + ' en este dispositivo.\n\nLo que fiches aquí cuenta como fichaje de ' +
+      t.nombre.split(' ')[0] + '. ¿Eres tú?')) return;
+    try { localStorage.setItem(MI_FICHAJE, JSON.stringify({s: PROGRAMA, t: t.t, id: t.id, nombre: t.nombre})); } catch (e2) { /* vale para esta vez */ }
+    pintarFichar(t);
+  });
+
+  // ───── Corregir (solo empresa) ─────
+  function vCorregir() {
+    if (!E.cId) E.cId = (D.trabajadores.find(t => t.activo) || D.trabajadores[0] || {}).id || 0;
+    if (!E.cFecha) E.cFecha = D.hoy;
+    $('vista').innerHTML = (D.consulta ? '<div class="banda mala">⛔ El programa está en modo consulta: no se pueden añadir ni anular fichajes.</div>' : '') +
+      '<div class="caja"><div class="fila-form"><div><label for="selTrab">Trabajador</label>' + selTrab(E.cId) + '</div>' +
+      '<div><label for="cFecha">Día</label><input type="date" id="cFecha" value="' + esc(E.cFecha) + '" max="' + esc(D.hoy) + '"></div>' +
+      '<div><button type="button" class="b pri" id="verDia">Ver el día</button></div></div>' +
+      '<p class="suave" style="margin-bottom:0">Corregir no borra nada: se añade un fichaje nuevo (o se anula uno) con tu motivo, y queda apuntado quién lo hizo y cuándo.</p></div><div id="dia"></div>';
+    cargarDia();
+  }
+  async function cargarDia(msg) {
+    if (!E.cId || !/^\d{4}-\d{2}-\d{2}$/.test(E.cFecha)) return;
+    const yo = ++cargaId;
+    $('dia').innerHTML = '<div class="cargando">Cargando…</div>';
+    try {
+      const r = await api('dia', {id: E.cId, fecha: E.cFecha});
+      if (yo !== cargaId) return;
+      let h = msg ? '<div class="msg">' + esc(msg) + '</div>' : '';
+      h += '<div class="caja"><h2 style="margin-top:0">Fichajes del ' + esc(E.cFecha.slice(8) + '/' + E.cFecha.slice(5, 7) + '/' + E.cFecha.slice(0, 4)) + '</h2>';
+      h += r.fichajes.length ? '<div class="tabla"><table><tbody>' + r.fichajes.map(f =>
+        '<tr class="' + (f.anulado ? 'anulado' : '') + '"><td><b>' + esc(f.hora) + '</b></td><td>' + esc(f.tipo) + '</td><td>' + esc(f.origen) + (f.motivo ? '<br><span class="suave">' + esc(f.motivo) + '</span>' : '') + '</td><td class="num">' +
+        (f.anulado ? '<span class="suave">anulado</span>' : '<button type="button" class="b mal" data-anular="' + esc(f.id) + '"' + (D.consulta ? ' disabled' : '') + '>Anular</button>') + '</td></tr>' +
+        '<tr hidden data-motivo-de="' + f.id + '"><td colspan="4"><div class="acciones" style="margin:0"><input type="text" placeholder="Por qué se anula (obligatorio)" maxlength="200" aria-label="Motivo"><button type="button" class="b mal" data-confirmar="' + f.id + '">Anular este fichaje</button></div></td></tr>').join('') + '</tbody></table></div>'
+        : '<div class="suave">Ese día no hay fichajes.</div>';
+      h += '<p class="suave">Jornada: ' + (r.jornada.length ? esc(r.jornada.join(' · ')) : '—') + '</p></div>';
+      if (!D.consulta) h += '<div class="caja"><h2 style="margin-top:0">Añadir un fichaje olvidado o corregido</h2><div class="fila-form">' +
+        '<div><label>Qué</label><div class="tipos"><button type="button" data-tipo="entrada" aria-pressed="' + (E.cTipo === 'entrada') + '">Entrada</button><button type="button" data-tipo="salida" aria-pressed="' + (E.cTipo === 'salida') + '">Salida</button></div></div>' +
+        '<div><label for="cHora">Hora</label><input type="time" id="cHora"></div>' +
+        '<div style="flex:1;min-width:220px"><label for="cMotivo">Motivo (obligatorio)</label><input type="text" id="cMotivo" maxlength="200" placeholder="p. ej. Olvidó fichar la salida"><span class="suave" style="font-size:.8rem">No escribas datos de salud ni otros datos sensibles.</span></div>' +
+        '<div><button type="button" class="b ok" id="anadir">Añadir</button></div></div><div id="resCorr"></div></div>';
+      $('dia').innerHTML = h;
+    } catch (e) { if (yo === cargaId) $('dia').innerHTML = error(e); }
+  }
+  $('vista').addEventListener('click', async e => {
+    const t = e.target;
+    if (t.id === 'verDia') { E.cFecha = $('cFecha').value; return cargarDia(); }
+    const tipo = t.closest('[data-tipo]');
+    if (tipo) { E.cTipo = tipo.getAttribute('data-tipo'); document.querySelectorAll('[data-tipo]').forEach(b => b.setAttribute('aria-pressed', String(b === tipo))); return; }
+    const an = t.closest('[data-anular]');
+    if (an) { const fila = document.querySelector('[data-motivo-de="' + an.getAttribute('data-anular') + '"]'); fila.hidden = !fila.hidden; return; }
+    const cf = t.closest('[data-confirmar]');
+    if (cf) {
+      const motivo = cf.parentNode.querySelector('input').value; cf.disabled = true;
+      try { const r = await api('anular', {id: E.cId, fecha: E.cFecha, fichajeId: +cf.getAttribute('data-confirmar'), motivo: motivo}); E.mesDatos = null; refrescarSuave(); cargarDia('✅ Anulado: sigue en el registro, marcado como anulado.'); }
+      catch (er) { cf.disabled = false; cf.parentNode.insertAdjacentHTML('beforeend', error(er)); }
+      return;
+    }
+    if (t.id === 'anadir') {
+      t.disabled = true;
+      try {
+        await api('corregir', {id: E.cId, fecha: E.cFecha, hora: $('cHora').value, tipo: E.cTipo, motivo: $('cMotivo').value});
+        E.mesDatos = null; refrescarSuave(); cargarDia('✅ Añadido: ya está en el registro.');
+      } catch (er) { t.disabled = false; $('resCorr').innerHTML = error(er); }
+    }
+  });
+  async function refrescarSuave() { try { D = await api('inicio'); pestanas(); } catch (e) { /* se verá al recargar */ } }
+
+  // ───── Garantía ─────
+  function vInteg() {
+    $('vista').innerHTML = '<div class="caja"><h2 style="margin-top:0">¿Son reales estos registros?</h2>' +
+      '<p>Si la Inspección de Trabajo, un trabajador o un juez te pregunta si los horarios son los de verdad, aquí puedes demostrarlo. ' +
+      'Cada fichaje queda unido al anterior con un código, como un precinto: si alguien cambiara o borrara uno a mano, la comprobación lo detectaría. ' +
+      'Corregir un olvido no lo rompe: queda como una fila nueva, con su motivo y quién la hizo.</p>' +
+      '<p><button type="button" class="b pri" id="comprobar">Comprobar que nadie los ha tocado</button></p><div id="resInteg"></div>' +
+      '<p class="suave">No tienes que hacerlo a diario: el programa lo comprueba solo cada noche y te avisa si algo no cuadra. ' +
+      'Para enseñarlo, pulsa el botón y enseña el resultado.</p></div>' +
+      '<details class="caja"><summary><b>Detalles técnicos (para un perito o si la Inspección lo pide)</b></summary>' +
+      '<h2 style="margin-top:12px">Huella de un apunte</h2>' +
+      '<p>Cada noche con apuntes nuevos llega un correo (a la empresa y al gestor) con la huella del último apunte. Si alguien reescribiera el registro y recalculara los códigos, ' +
+      'la huella de ese apunte ya no coincidiría con la del correo. Escribe el número de apunte que dice el correo y compara.</p>' +
+      '<div class="fila-form"><div><label for="nHuella">N.º de apunte</label><input type="text" id="nHuella" inputmode="numeric" size="8"></div>' +
+      '<div><button type="button" class="b" id="verHuella">Ver la huella</button></div></div><div id="resHuella"></div></details>';
+  }
+  $('vista').addEventListener('click', async e => {
+    if (e.target.id !== 'comprobar') return;
+    const b = e.target; b.disabled = true; $('resInteg').innerHTML = '<p class="suave">Comprobando… puede tardar unos segundos.</p>';
+    try {
+      const r = await api('verificar');
+      $('resInteg').innerHTML = r.errores.length ? '<div class="banda mala"><b>❌ Algo no cuadra en el registro. No toques nada y avisa a quien lleva el programa:</b><br>' + r.errores.map(esc).join('<br>') + (r.masErrores ? '<br>… y ' + esc(r.masErrores) + ' más.' : '') + '</div>'
+        : '<div class="banda buena">✅ Todo en orden: los ' + esc(r.total) + ' apuntes del registro son los originales, nadie los ha modificado.</div>';
+    } catch (er) { $('resInteg').innerHTML = error(er); }
+    b.disabled = false;
+  });
+
+  // ───── cambios de selectores y botones comunes ─────
+  $('vista').addEventListener('click', async e => {
+    if (e.target.id !== 'verHuella') return;
+    const b = e.target; b.disabled = true;
+    try {
+      const r = await api('huella', {n: $('nHuella').value.trim()});
+      $('resHuella').innerHTML = '<div class="msg">Huella del apunte n.º ' + esc(r.n) + ' (el registro tiene ' + esc(r.apuntes) + ' apuntes):<br><code style="word-break:break-all">' + esc(r.huella) + '</code></div>';
+    } catch (er) { $('resHuella').innerHTML = error(er); }
+    b.disabled = false;
+  });
+  $('vista').addEventListener('change', e => {
+    if (e.target.id !== 'selTrab') return;
+    const id = +e.target.value;
+    if (vista === 'trab') { E.trab = id; E.mesDatos = null; vTrab(); }
+    else if (vista === 'reg') { E.regTrab = id; E.regDatos = null; vReg(); }
+    else if (vista === 'corregir') { E.cId = id; cargarDia(); }
+  });
+  $('vista').addEventListener('click', e => {
+    const m = e.target.closest('[data-mes]');
+    if (m) {
+      const n = +m.getAttribute('data-mes');
+      if (vista === 'trab') { E.mes = mesMas(E.mes, n); E.mesDatos = null; vTrab(); }
+      else if (vista === 'reg') { E.regMes = mesMas(E.regMes, n); E.regDatos = null; vReg(); }
+      else if (m.closest('#porLugar')) { E.lugMes = mesMas(E.lugMes, n); vPorLugar(); }
+      return;
+    }
+    const d = e.target.closest('[data-dia]');
+    if (d) { E.cId = E.trab; E.cFecha = d.getAttribute('data-dia'); return ir('corregir'); }
+    if (e.target.id === 'imprimir') window.print();
+    if (e.target.id === 'csvTodo') {
+      const b = e.target; b.disabled = true;
+      api('datosTrabajador', {id: E.trab}).then(r => descargar(r.nombre, r.filas), er => b.insertAdjacentHTML('afterend', error(er))).then(() => { b.disabled = false; });
+    }
+    if (e.target.id === 'csvMes' && E.mesDatos) {
+      const m = E.mesDatos, f = [['Trabajador', 'Mes', 'Fecha', 'Entrada', 'Salida', 'Horas', 'Incidencia']];
+      m.dias.forEach(d => d.tramos.forEach(x => f.push([m.nombre, m.mes, d.fecha, x.ini, x.fin, x.horas, x.incidencia])));
+      f.push([], ['Total del mes', '', '', '', '', m.total, '']);
+      descargar('jornada-' + m.mes + '-n' + m.id + '.csv', f);
+    }
+  });
+
+  // ───── Ajustes (solo empresa): contraseña del panel, ubicación al fichar y lugares de trabajo ─────
+  // Lo mismo que el menú de la hoja. Cada cambio queda en «Actividad» y le llega un correo al responsable.
+  let AJ = null, ajMsg = '', ajLugar = 0;
+  const passCampo = (id, rot, auto) => '<label for="' + id + '">' + rot + '</label><input type="password" id="' + id + '" autocomplete="' + auto + '" maxlength="128" style="width:100%">';
+  async function vAjustes() {
+    const yo = ++cargaId;
+    if (!AJ) $('vista').innerHTML = '<div class="cargando">Cargando…</div>';
+    try {
+      const r = AJ || await api('ajustes');
+      if (yo !== cargaId) return;
+      AJ = r; pintarAjustes();
+    } catch (e) { if (yo === cargaId) $('vista').innerHTML = error(e); }
+  }
+  function pintarAjustes() {
+    const r = AJ;
+    let h = '<h2>Ajustes</h2>' + (ajMsg ? ajMsg : '') +
+      '<div class="banda">Cada cambio queda apuntado en «Actividad» y se avisa por correo a ' + esc(r.correo) + '.</div>';
+    // contraseña
+    h += '<div class="caja"><h3 style="margin-top:0">Contraseña del panel</h3><p class="suave">' + (r.pass
+        ? 'Ahora el enlace de la empresa <b>pide contraseña</b>. Si se olvida, al entrar pulsa «¿La has olvidado?» y llegará un código a ' + esc(r.correo) + '.'
+        : 'Ahora el enlace de la empresa <b>no pide contraseña</b>: quien lo tenga entra. Recomendado: ponerla.') + '</p>' +
+      '<form id="fAjPass">' + (r.pass ? passCampo('ajActual', 'Contraseña actual', 'current-password') : '') +
+      passCampo('ajNueva', r.pass ? 'Contraseña nueva' : 'Contraseña', 'new-password') + passCampo('ajNueva2', 'Repítela', 'new-password') +
+      '<p class="suave">Al menos 10 caracteres. Mejor varias palabras con números y signos, por ejemplo «Ruta-azul-47-Pino».</p>' +
+      '<p><button type="submit" class="b pri">' + (r.pass ? 'Cambiar la contraseña' : 'Poner contraseña') + '</button>' +
+      (r.pass ? ' <button type="button" class="b mal" id="ajQuitarPass">Quitar la contraseña</button>' : '') + '</p></form></div>';
+    // ubicación y lugares (nivel Completo)
+    if (r.conLugares) {
+      h += '<div class="caja"><h3 style="margin-top:0">Guardar la ubicación al fichar</h3>' + (r.ubicacion
+          ? '<p>Ahora está <b>activada</b>: al fichar se guarda dónde estaba el móvil en ese instante.</p><p><button type="button" class="b mal" id="ajUbiNo">Desactivarla</button></p>'
+          : '<p>Ahora está <b>desactivada</b>.</p><p class="suave">Si la activas, al fichar se guardará la posición del móvil <b>solo en ese instante</b> (nunca un seguimiento). ' +
+            'Quien no dé permiso fichará igual y quedará apuntado «sin ubicación». La ley obliga a informar antes a cada trabajador: al abrir su enlace verá qué se guarda, ' +
+            'para qué y sus derechos, hasta que pulse «Entendido». Si tenéis representantes de los trabajadores, infórmales antes a ellos. Hace falta un motivo que lo ' +
+            'justifique (por ejemplo, que trabajan fuera del centro) y no se puede obligar a usar el móvil personal.</p>' +
+            '<label style="display:flex;gap:8px;align-items:flex-start;color:inherit;font-size:.95rem"><input type="checkbox" id="ajInformado"> He informado a la plantilla (y a sus representantes, si los hay).</label>' +
+            '<p><button type="button" class="b pri" id="ajUbiSi">Activarla</button></p>') + '</div>';
+      h += '<div class="caja"><h3 style="margin-top:0">Lugares de trabajo</h3><p class="suave">Quien fiche dentro del radio de un lugar lo llevará apuntado sin hacer nada' +
+        (r.ubicacion ? '.' : ' (cuando la ubicación esté activada).') + '</p>' +
+        (r.lugares.length ? '<div class="tabla">' + r.lugares.map(l => '<div class="enl"><div class="quien"><b>' + esc(l.nombre) + '</b><span class="suave">n.º ' + esc(l.id) +
+          ' · radio ' + esc(l.radio) + ' m · <a href="https://www.google.com/maps?q=' + encodeURIComponent(l.lat + ',' + l.lon) + '" target="_blank" rel="noopener noreferrer">ver en el mapa</a></span></div>' +
+          '<div class="btns"><button type="button" class="b" data-editar-lugar="' + esc(l.id) + '">Editar</button><button type="button" class="b mal" data-quitar-lugar="' + esc(l.id) + '">Quitar</button></div>' +
+          (ajLugar === l.id ? '<form id="fEdLugar" data-id="' + esc(l.id) + '" style="flex:0 0 100%">' +
+            '<label for="elNombre">Nombre</label><input type="text" id="elNombre" maxlength="60" value="' + esc(l.nombre) + '" required style="width:100%">' +
+            '<label for="elPunto">Posición (coordenadas o enlace de Google Maps)</label><input type="text" id="elPunto" maxlength="2000" autocomplete="off" value="' + esc(isFinite(l.lat) && l.lat !== null ? l.lat + ', ' + l.lon : '') + '" style="width:100%">' +
+            '<label for="elRadio">Radio en metros</label><input type="text" id="elRadio" inputmode="numeric" maxlength="5" value="' + esc(l.radio) + '" style="width:8em">' +
+            '<p class="suave">Lo ya fichado conserva el nombre que tenía el lugar ese día.</p>' +
+            '<p><button type="submit" class="b pri">Guardar</button> <button type="button" class="b" id="elDejar">Cancelar</button></p></form>' : '') +
+          '</div>').join('') + '</div>'
+          : '<p>Aún no hay ninguno.</p>') +
+        '<h4>Añadir un lugar</h4><form id="fAjLugar"><label for="ajNombre">Nombre (la oficina, la obra, el cliente…)</label><input type="text" id="ajNombre" maxlength="60" style="width:100%">' +
+        '<label for="ajPunto">Dónde: enlace de Google Maps o las dos coordenadas (pulsación larga sobre el sitio en Maps)</label><input type="text" id="ajPunto" maxlength="2000" autocomplete="off" style="width:100%" placeholder="41.97476, 2.79012">' +
+        '<p><button type="button" class="b" id="ajAqui">📍 Usar mi posición actual</button> <span class="suave">si estás allí ahora</span></p>' +
+        '<label for="ajRadio">Radio en metros (vacío = ' + esc(r.radio.def) + '; para una nave o una obra grande, 300 o más)</label><input type="text" id="ajRadio" inputmode="numeric" maxlength="5" style="width:8em">' +
+        '<p><button type="submit" class="b pri">Añadir el lugar</button></p></form></div>';
+      const expl = {no: 'Solo se guarda dónde se ficha.', marcar: 'El fichaje queda marcado «Fuera de los lugares» y el trabajador ve un aviso.',
+        avisar: 'Además sale en «Qué tienes pendiente» y te llega un correo al día con la lista (sin la ubicación).'};
+      h += '<div class="caja"><h3 style="margin-top:0">Quien fiche fuera de los lugares</h3>' +
+        '<p class="suave"><b>Nunca se impide fichar</b>: la ley obliga a registrar todas las horas reales y el GPS falla dentro de los edificios. ' +
+        'Si el móvil da una posición muy imprecisa (más de ' + esc(r.precDudosa) + ' m) se marca «Ubicación imprecisa», no «fuera».' +
+        (r.ubicacion ? '' : ' <b>No hace nada mientras la ubicación esté desactivada.</b>') + '</p>' +
+        Object.keys(r.modos).map(k => '<label style="display:flex;gap:8px;align-items:flex-start;color:inherit;font-size:.95rem;margin:8px 0">' +
+          '<input type="radio" name="ajModo" value="' + esc(k) + '"' + (r.modoFuera === k ? ' checked' : '') + '><span><b>' + esc(r.modos[k]) + '</b><br>' +
+          '<span class="suave">' + esc(expl[k] || '') + '</span></span></label>').join('') +
+        '<h4>Pueden fichar desde cualquier sitio</h4><p class="suave">Comerciales, reparto, quien empieza en casa de un cliente… A estas personas nunca se las marca «fuera».</p>' +
+        (r.trabajadores.length ? r.trabajadores.map(t => '<label style="display:flex;gap:8px;align-items:center;color:inherit;font-size:.95rem;margin:6px 0">' +
+          '<input type="checkbox" data-libre="' + esc(t.id) + '"' + (t.libre ? ' checked' : '') + '> ' + esc(t.nombre) + ' <span class="suave">n.º ' + esc(t.id) + '</span></label>').join('')
+          : '<p>Aún no hay trabajadores dados de alta.</p>') + '</div>';
+    } else if (r.soporte) {   // nivel Esencial: qué añade el Completo y a quién pedirlo (nada se activa desde aquí)
+      h += '<div class="caja"><h3 style="margin-top:0">Nivel Completo: ubicación y lugares de trabajo</h3><p>Tu plan es el Esencial. El nivel Completo añade:</p><ul>' +
+        '<li>Guardar dónde estaba el móvil <b>en el instante de fichar</b> (sin seguimiento; quien no dé permiso ficha igual).</li>' +
+        '<li>Lugares de trabajo con nombre, y las horas de cada mes por lugar.</li>' +
+        '<li>Marcar o avisar cuando alguien fiche fuera de ellos, sin impedirlo nunca.</li></ul>' +
+        '<p class="suave">Para pedirlo, escribe a <a href="mailto:' + esc(r.soporte) + '">' + esc(r.soporte) + '</a>. Los fichajes que ya tienes no cambian.</p></div>';
+    }
+    $('vista').innerHTML = h;
+    const v = $('vista');
+    const hacer = async (accion, args, ok, boton) => {
+      if (boton) { boton.disabled = true; boton.textContent = 'Guardando…'; }   // la primera vez puede tardar unos segundos
+      // mientras se guarda no se puede tocar otro ajuste: cada respuesta repinta la pestaña con lo que hay en el programa
+      v.querySelectorAll('input, button').forEach(x => { x.disabled = true; });
+      let bien = false;
+      try { AJ = await api(accion, args); ajMsg = '<div class="msg">✅ ' + esc(ok) + '</div>'; bien = true; }
+      catch (e) { ajMsg = error(e); }
+      if (bien && accion === 'passGuardar') PW = args.nueva;   // antes de pintar: lo siguiente ya va con la nueva
+      if (bien && accion === 'passQuitar') PW = '';
+      if (bien && accion === 'lugarEditar') ajLugar = 0;
+      pintarAjustes(); window.scrollTo(0, 0);
+      return bien;
+    };
+    $('fAjPass').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const n1 = $('ajNueva').value, n2 = $('ajNueva2').value, act = AJ.pass ? $('ajActual').value : '';
+      if (n1 !== n2) { ajMsg = error('Las dos contraseñas nuevas no coinciden.'); return pintarAjustes(); }
+      hacer('passGuardar', {actual: act, nueva: n1}, AJ.pass ? 'Contraseña cambiada.' : 'Contraseña puesta: desde ahora el enlace de la empresa la pide.', ev.submitter);
+    });
+    if ($('ajQuitarPass')) $('ajQuitarPass').addEventListener('click', async ev => {
+      const act = $('ajActual').value;
+      if (!act) { ajMsg = error('Escribe la contraseña actual para quitarla.'); return pintarAjustes(); }
+      if (!window.confirm('El enlace de la empresa volverá a abrir el panel sin pedir nada. ¿Quitar la contraseña?')) return;
+      hacer('passQuitar', {actual: act}, 'Contraseña quitada.', ev.target);
+    });
+    if ($('ajUbiSi')) $('ajUbiSi').addEventListener('click', ev => {
+      if (!$('ajInformado').checked) { ajMsg = error('Antes de activarla hay que haber informado a la plantilla (marca la casilla).'); return pintarAjustes(); }
+      hacer('ubicacion', {activar: true, informado: true}, 'Ubicación activada. Cada trabajador verá la información al abrir su enlace.', ev.target);
+    });
+    if ($('ajUbiNo')) $('ajUbiNo').addEventListener('click', ev => {
+      if (window.confirm('Desde ahora no se guardará la ubicación al fichar. ¿Desactivarla?')) hacer('ubicacion', {activar: false}, 'Ubicación desactivada.', ev.target);
+    });
+    if ($('fAjLugar')) {
+      $('fAjLugar').addEventListener('submit', ev => {
+        ev.preventDefault();
+        hacer('lugarNuevo', {nombre: $('ajNombre').value, punto: $('ajPunto').value, radio: $('ajRadio').value}, 'Lugar añadido.', ev.submitter);
+      });
+      $('ajAqui').addEventListener('click', ev => {
+        const b = ev.target;
+        if (!navigator.geolocation) { $('ajPunto').value = ''; return window.alert('Este navegador no da la posición. Copia las coordenadas de Google Maps.'); }
+        b.disabled = true; b.textContent = 'Buscando…';
+        navigator.geolocation.getCurrentPosition(p => {
+          $('ajPunto').value = p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6);
+          b.disabled = false; b.textContent = '📍 Posición puesta (±' + Math.round(p.coords.accuracy) + ' m)';
+        }, () => {
+          b.disabled = false; b.textContent = '📍 Usar mi posición actual';
+          window.alert('No se ha podido saber la posición (permiso denegado o sin señal). Copia las coordenadas de Google Maps.');
+        }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
+      });
+    }
+    v.querySelectorAll('input[name=ajModo]').forEach(x => x.addEventListener('change', () => {
+      if (x.checked) hacer('modoFuera', {modo: x.value}, 'Quien fiche fuera: ' + AJ.modos[x.value] + '.', x);
+    }));
+    v.querySelectorAll('[data-libre]').forEach(x => x.addEventListener('change', () => {
+      const t = AJ.trabajadores.find(y => String(y.id) === x.getAttribute('data-libre'));
+      if (t) hacer('libreFuera', {id: t.id, libre: x.checked}, t.nombre + (x.checked ? ' puede fichar desde cualquier sitio.' : ' ya no puede fichar desde cualquier sitio.'), x);
+    }));
+    v.querySelectorAll('[data-editar-lugar]').forEach(b => b.addEventListener('click', () => {
+      ajLugar = +b.getAttribute('data-editar-lugar'); pintarAjustes();
+    }));
+    if ($('elDejar')) $('elDejar').addEventListener('click', () => { ajLugar = 0; pintarAjustes(); });
+    if ($('fEdLugar')) $('fEdLugar').addEventListener('submit', ev => {
+      ev.preventDefault();
+      const id = +ev.target.getAttribute('data-id'), n = $('elNombre').value;
+      hacer('lugarEditar', {id: id, nombre: n, punto: $('elPunto').value, radio: $('elRadio').value}, 'Lugar «' + n + '» guardado.', ev.submitter);
+    });
+    v.querySelectorAll('[data-quitar-lugar]').forEach(b => b.addEventListener('click', () => {
+      const l = AJ.lugares.find(x => String(x.id) === b.getAttribute('data-quitar-lugar'));
+      if (l && window.confirm('«' + l.nombre + '» dejará de salir al fichar. Lo ya fichado allí se conserva. ¿Quitarlo?')) hacer('lugarQuitar', {id: l.id}, l.nombre + ' quitado.', b);
+    }));
+    ajMsg = '';
+  }
+
+  // ───── Plantilla (solo empresa): altas, bajas y datos. Lo mismo que Fichaje ▸ Trabajadores en la hoja ─────
+  let PL = null, plMsg = '', plEdita = 0, plEnviando = false;
+  async function vPlantilla() {
+    const yo = ++cargaId;
+    if (plEnviando) { $('vista').innerHTML = '<div class="cargando">Guardando…</div>'; return; }
+    if (!PL) $('vista').innerHTML = '<div class="cargando">Cargando…</div>';
+    try {
+      const r = PL || await api('plantilla');
+      if (yo !== cargaId) return;
+      PL = r; pintarPlantilla();
+    } catch (e) { if (yo === cargaId) $('vista').innerHTML = error(e); }
+  }
+  const campo = (id, rot, valor, max) => '<div><label for="' + id + '">' + rot + '</label><input type="text" id="' + id + '" maxlength="' + max + '" value="' + esc(valor || '') + '" autocomplete="off" required></div>';
+  // Pasaporte: plegado y secundario, solo para quien no tiene DNI ni NIE. Si la casilla del DNI/NIE tiene algo, manda ella.
+  const PAS = 'PASAPORTE ';
+  const pasaporte = (id, valor) => '<details style="flex:0 0 100%"' + (valor ? ' open' : '') + '><summary class="suave">¿No tiene DNI ni NIE?</summary>' +
+    '<label for="' + id + '">Número de pasaporte</label><input type="text" id="' + id + '" maxlength="18" value="' + esc(valor || '') + '" autocomplete="off"></details>';
+  const documento = (dni, pas) => $(dni).value.trim() || ($(pas).value.trim() ? PAS + $(pas).value.trim() : '');
+  const dniOPasaporte = (dni, pas) => {
+    if (!$(dni)) return;
+    const al = () => { $(dni).required = !$(pas).value.trim(); };
+    $(pas).addEventListener('input', al); al();
+  };
+  function pintarPlantilla() {
+    const r = PL, boton = (accion, id, texto, clase) => '<button type="button" class="b ' + (clase || '') + '" data-pl="' + accion + '" data-id="' + id + '">' + texto + '</button>';
+    let h = '<h2>Plantilla' + (r.maximo ? ' · ' + esc(r.activos) + ' de ' + esc(r.maximo) + ' del plan' : '') + '</h2>' + plMsg;
+    h += '<div class="banda">Cada cambio queda apuntado en «Actividad» y se avisa por correo.' + (r.pass ? '' :
+      ' El panel no tiene contraseña: quien tenga el enlace puede hacer estos cambios. <button type="button" class="b" data-ir="ajustes">Poner una</button>') + '</div>';
+    if (!r.consulta) h += '<form class="caja" id="fAlta"><h3 style="margin-top:0">Dar de alta</h3><div class="fila-form">' +
+      campo('altaNombre', 'Nombre y apellidos', '', 120) + campo('altaDni', 'DNI o NIE (obligatorio, con la letra)', '', 20) +
+      '<div><button type="submit" class="b pri">Dar de alta</button></div>' + pasaporte('altaPas', '') + '</div></form>';
+    const sinDni = r.trabajadores.filter(t => t.activo && !t.dni).length;
+    if (sinDni) h += '<div class="banda">Falta el DNI o NIE de ' + (sinDni === 1 ? 'una persona' : sinDni + ' personas') +
+      ' en alta. Siguen fichando igual; complétalo con «Corregir datos».</div>';
+    const orden = r.trabajadores.slice().sort((a, b) => b.activo - a.activo || a.id - b.id);
+    if (!orden.length) h += '<div class="tabla"><div class="vacio">Aún no hay trabajadores dados de alta.</div></div>';
+    h += orden.map(t => '<div class="enl"><div class="quien"><b>' + esc(t.nombre) + (t.activo ? '' : ' <span class="pastilla fuera">De baja</span>') + '</b>' +
+      '<span class="suave">n.º ' + esc(t.id) + (t.dni ? ' · ' + esc(t.dni) : ' · <b>falta el DNI</b>') + (t.alta ? ' · alta el ' + esc(t.alta) : '') + '</span></div>' +
+      '<div class="btns">' + (r.consulta ? '' : boton('editar', t.id, 'Corregir datos')) +
+        (t.activo ? (r.consulta ? '' : boton('trabEnlace', t.id, 'Enlace nuevo')) + boton('trabBaja', t.id, 'Dar de baja', 'mal')
+          : r.consulta ? '' : boton('trabVolver', t.id, 'Volver a dar de alta')) + '</div>' +
+      (plEdita === t.id ? '<form class="fila-form" id="fDatos" data-id="' + t.id + '" style="flex:0 0 100%">' + campo('edNombre', 'Nombre y apellidos', t.nombre, 120) +
+        campo('edDni', 'DNI o NIE', t.dni.indexOf(PAS) ? t.dni : '', 20) + '<div><button type="submit" class="b pri">Guardar</button> ' + boton('dejar', t.id, 'Cancelar') + '</div>' +
+        pasaporte('edPas', t.dni.indexOf(PAS) ? '' : t.dni.slice(PAS.length)) + '</form>' : '') +
+      '</div>').join('');
+    $('vista').innerHTML = h;
+    plMsg = '';
+    dniOPasaporte('altaDni', 'altaPas'); dniOPasaporte('edDni', 'edPas');
+    if ($('fAlta')) $('fAlta').addEventListener('submit', ev => {
+      ev.preventDefault();
+      cambiarPlantilla('trabAlta', {nombre: $('altaNombre').value, dni: documento('altaDni', 'altaPas')}, n => n + ' ya está de alta.', true);
+    });
+    if ($('fDatos')) $('fDatos').addEventListener('submit', ev => {
+      ev.preventDefault();
+      cambiarPlantilla('trabDatos', {id: +ev.target.getAttribute('data-id'), nombre: $('edNombre').value, dni: documento('edDni', 'edPas')}, n => 'Datos de ' + n + ' corregidos.');
+    });
+  }
+  async function cambiarPlantilla(accion, args, bien, conEnlace) {
+    const v = $('vista'), escrito = {n: $('altaNombre') && $('altaNombre').value, d: $('altaDni') && $('altaDni').value, p: $('altaPas') && $('altaPas').value};
+    v.querySelectorAll('input, button').forEach(x => { x.disabled = true; });   // una petición cada vez: no se repite un alta
+    let fallo = null;
+    plEnviando = true;
+    try {
+      PL = await api(accion, args);
+      plEdita = 0;
+      plMsg = '<div class="msg">✅ ' + esc(bien(PL.hecho.nombre)) + (conEnlace || accion === 'trabVolver' || accion === 'trabEnlace'
+        ? ' Mándale su enlace: <button type="button" class="b" data-ir="enlaces">Ir a Enlaces</button>' : '') + '</div>';
+      AJ = null; E.mesDatos = E.regDatos = null;
+      api('inicio').then(d => { D = d; cabecera(); pestanas(); }, () => {});
+    } catch (e) { fallo = e; plMsg = error(e); }
+    plEnviando = false;
+    if (vista !== 'plantilla') return;
+    if (!PL) return vPlantilla();   // se salió y se volvió mientras se guardaba
+    pintarPlantilla();
+    if (fallo && accion === 'trabAlta' && $('altaNombre')) {
+      $('altaNombre').value = escrito.n; $('altaDni').value = escrito.d; $('altaPas').value = escrito.p;
+      if (escrito.p) { $('altaPas').parentElement.open = true; $('altaDni').required = false; }
+    }
+    window.scrollTo(0, 0);
+  }
+  $('vista').addEventListener('click', e => {
+    const b = e.target.closest('[data-pl]');
+    if (!b || !PL) return;
+    const accion = b.getAttribute('data-pl'), id = +b.getAttribute('data-id'), t = PL.trabajadores.find(x => x.id === id);
+    if (!t) return;
+    if (accion === 'editar') { plEdita = id; return pintarPlantilla(); }
+    if (accion === 'dejar') { plEdita = 0; return pintarPlantilla(); }
+    const preguntas = {trabBaja: t.nombre + ' dejará de poder fichar. Sus registros se conservan. ¿Dar de baja?',
+      trabEnlace: 'El enlace anterior de ' + t.nombre + ' dejará de funcionar. ¿Cambiarlo?',
+      trabVolver: t.nombre + ' volverá a poder fichar, con un enlace nuevo y su historial. ¿Dar de alta?'};
+    const hechos = {trabBaja: n => n + ' está de baja. Sus registros se conservan.', trabEnlace: n => 'Enlace nuevo de ' + n + '.', trabVolver: n => n + ' vuelve a estar de alta.'};
+    if (window.confirm(preguntas[accion])) cambiarPlantilla(accion, {id: id}, hechos[accion]);
+  });
+
+  // ───── acceso desde el móvil/navegador: pegar el enlace, instalar como app y salir ─────
+  function pedirEnlace(texto) {
+    $('recargar').hidden = true; $('pestanas').innerHTML = '';
+    $('vista').innerHTML = '<div class="caja" style="max-width:460px;margin:30px auto"><h2 style="margin-top:0">Panel de la empresa</h2>' +
+      (texto ? '<div class="msg error">' + esc(texto) + '</div>' : '') +
+      '<p>Pega aquí el enlace del panel que te dio la empresa. Se recordará en este dispositivo.</p>' +
+      '<form id="fEnlace"><label for="enlacePanel">Enlace del panel</label><input type="text" id="enlacePanel" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%">' +
+      '<p><button type="submit" class="b pri">Entrar</button></p></form></div>';
+    $('fEnlace').addEventListener('submit', ev => {
+      ev.preventDefault();
+      const h = new URLSearchParams(($('enlacePanel').value.split('#')[1] || '').trim());
+      if (!/^AKfyc[\w-]{20,200}$/.test(h.get('s') || '') || !/^c[0-9a-f]{32}$/.test(h.get('p') || '')) return pedirEnlace('Ese enlace no es del panel. Cópialo entero, tal como te lo dio la empresa.');
+      try { localStorage.setItem(GUARDA, JSON.stringify({s: h.get('s'), p: h.get('p')})); } catch (e) { /* sigue */ }
+      location.hash = '#' + h.toString();
+      location.reload();
+    });
+  }
+  let instalacion = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalacion = e; const b = document.getElementById('btnInstalar'); if (b) b.hidden = false; });
+  function pie() {
+    if (EN_GOOGLE || !PROGRAMA) return;
+    const el = document.createElement('div');
+    el.className = 'pie noimprimir';
+    const ya = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    el.innerHTML = '<details>' + '<summary>📲 ' + (ya ? 'Este dispositivo' : 'Instalar el panel como app') + '</summary>' +
+      (ya ? '' : '<h3>iPhone / iPad (Safari o Chrome)</h3><ol><li>Abre el enlace del panel en <b>Safari</b> o en <b>Chrome</b>.</li><li>Pulsa <b>Compartir</b> (el cuadrado con la flecha): en Safari, en la barra de abajo (o en el menú <b>⋯</b>); en Chrome, arriba a la derecha, junto a la dirección.</li><li>Elige <b>Añadir a pantalla de inicio</b> y pulsa <b>Añadir</b>.</li></ol>' +
+        '<h3>Android (Chrome)</h3><p><button type="button" class="b pri" id="btnInstalar" hidden>Instalar el panel</button></p><ol><li>Menú <b>⋮</b> de Chrome.</li><li><b>Instalar aplicación</b> (o «Añadir a pantalla de inicio»).</li></ol>') +
+      '<p class="suave">Si tú también fichas, puedes hacerlo desde la pestaña «Fichar» del panel, sin otra app.</p>' +
+      '<h3>Quitar el acceso</h3><p class="suave">«Salir» borra la clave guardada en este dispositivo. En iPhone, el icono de pantalla de inicio lleva el enlace: bórralo también.</p>' +
+      '<p><button type="button" class="b mal" id="btnSalir">Salir de este dispositivo</button></p></details>';
+    document.body.appendChild(el);
+    const bi = el.querySelector('#btnInstalar');
+    if (bi) { bi.hidden = !instalacion; bi.addEventListener('click', () => { if (instalacion) { instalacion.prompt(); instalacion = null; bi.hidden = true; } }); }
+    el.querySelector('#btnSalir').addEventListener('click', () => {
+      if (!window.confirm('Se borrará el acceso guardado en este dispositivo. Para volver a entrar necesitarás el enlace del panel. ¿Salir?')) return;
+      try { localStorage.removeItem(GUARDA); localStorage.removeItem(QUIEN); localStorage.removeItem(MI_FICHAJE); } catch (e) { /* nada */ }
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* nada */ }
+      MEMORIA.clear(); el.remove(); pedirEnlace('');
+    });
+  }
+  if (!EN_GOOGLE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});  // para poder instalarla como app
+
+  // ───── arranque ─────
+  const arrancar = () => api('inicio').then(r => { D = r; rol = r.rol;
+    if (rol === 'empresa' && !EN_GOOGLE && miFichaje() && vista === 'hoy') vista = 'fichar';   // quien ficha desde aquí entra directo a fichar
+    cabecera(); pestanas(); pintar(); setTimeout(() => api('horas').catch(() => {}), 1500);
+    if (rol === 'empresa') setTimeout(() => api('enlaces').catch(() => {}), 3000); });
+  function pedirClave(texto) {
+    $('recargar').hidden = true; $('pestanas').innerHTML = '';
+    $('vista').innerHTML = '<div class="caja" style="max-width:420px;margin:30px auto"><h2 style="margin-top:0">Contraseña del panel</h2>' +
+      (texto ? '<div class="msg error">' + esc(texto) + '</div>' : '<p>Este enlace pide una contraseña. La da la empresa.</p>') +
+      '<form id="fPass"><label for="pass">Contraseña</label><input type="password" id="pass" autocomplete="current-password" maxlength="128" style="width:100%">' +
+      '<p><button type="submit" class="b pri">Entrar</button> <button type="button" class="b" id="btnOlvido">¿La has olvidado?</button></p></form></div>';
+    $('pass').focus();
+    $('btnOlvido').addEventListener('click', () => olvido(''));
+    $('fPass').addEventListener('submit', ev => {
+      ev.preventDefault(); PW = $('pass').value; $('vista').innerHTML = '<div class="cargando">Entrando…</div>';
+      arrancar().then(() => { $('recargar').hidden = false; }).catch(e => (e.pedir ? pedirClave(e.message) : ($('vista').innerHTML = error(e))));
+    });
+  }
+  // ¿La has olvidado?: un código al correo de la empresa pone otra contraseña (y quita el bloqueo por intentos fallidos)
+  function olvido(texto, enviado) {
+    $('recargar').hidden = true;
+    $('vista').innerHTML = '<div class="caja" style="max-width:440px;margin:30px auto"><h2 style="margin-top:0">Poner otra contraseña</h2>' +
+      (texto ? texto : '') + (enviado
+        ? '<p>Hemos enviado un código de 8 letras y números a <b>' + esc(enviado) + '</b>. Vale 15 minutos. Míralo también en «Spam».</p>' +
+          '<form id="fOlv"><label for="olvCod">Código del correo</label><input type="text" id="olvCod" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="20" style="width:100%">' +
+          passCampo('olvN1', 'Contraseña nueva', 'new-password') + passCampo('olvN2', 'Repítela', 'new-password') +
+          '<p class="suave">Al menos 10 caracteres. Mejor varias palabras con números y signos.</p>' +
+          '<p><button type="submit" class="b pri">Guardar y entrar</button> <button type="button" class="b" id="olvOtro">Enviar otro código</button></p></form>'
+        : '<p>Te enviaremos un código al correo del responsable de la hoja de la empresa. Con él pones una contraseña nueva.</p>' +
+          '<p><button type="button" class="b pri" id="olvPedir">Enviar el código</button> <button type="button" class="b" id="olvVolver">Volver</button></p>') + '</div>';
+    const pedir = async b => {
+      b.disabled = true;
+      try { const r = await llamar('recuperar', {}); olvido('', r.correo); }
+      catch (e) { olvido(error(e), enviado); }
+    };
+    if (!enviado) {
+      $('olvPedir').addEventListener('click', ev => pedir(ev.target));
+      $('olvVolver').addEventListener('click', () => pedirClave(''));
+      return;
+    }
+    $('olvOtro').addEventListener('click', ev => pedir(ev.target));
+    $('olvCod').focus();
+    $('fOlv').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const n1 = $('olvN1').value;
+      if (n1 !== $('olvN2').value) return olvido(error('Las dos contraseñas nuevas no coinciden.'), enviado);
+      ev.submitter && (ev.submitter.disabled = true);
+      try {
+        await llamar('restablecer', {codigo: $('olvCod').value, nueva: n1});
+        PW = n1; $('vista').innerHTML = '<div class="cargando">Entrando…</div>';
+        arrancar().then(() => { $('recargar').hidden = false; }).catch(e => (e.pedir ? pedirClave(e.message) : ($('vista').innerHTML = error(e))));
+      } catch (e) { olvido(error(e), enviado); }
+    });
+  }
+  // un fallo que llega tarde, cuando un reintento ya ha cargado el panel, no tapa nada
+  const empezar = () => arrancar().then(() => { $('recargar').hidden = false; })
+    .catch(e => { if (D && e.reintentar) return; if (e.pedir) return pedirClave(''); $('vista').innerHTML = error(e); $('recargar').hidden = true; });
+  function reintentar() {
+    MEMORIA.clear();   // la petición que no contesta no se reaprovecha
+    E.mesDatos = E.regDatos = null;
+    if (D === null) { $('vista').innerHTML = '<div class="cargando">Cargando…</div>'; return empezar(); }
+    if (vista === 'hoy') return refrescar();
+    pintar();
+  }
+  $('vista').addEventListener('click', e => { if (e.target.closest('[data-reintentar]')) reintentar(); });
+  setInterval(() => document.querySelectorAll('.cargando').forEach(c => {
+    if (!c.dataset.desde) { c.dataset.desde = Date.now(); return; }
+    if (c.dataset.avisado || Date.now() - c.dataset.desde < AVISO_MS) return;
+    c.dataset.avisado = '1';
+    const guardando = /^Guardando/.test(c.textContent), espera = guardando || /^Entrando/.test(c.textContent), p = document.createElement('p');
+    p.textContent = 'Google está tardando más de lo normal.' + (guardando ? ' Espera: no cierres ni repitas el cambio.' : espera ? ' Espera un momento.' : ' ');
+    if (!espera) p.insertAdjacentHTML('beforeend', ' <button type="button" class="b" data-reintentar>Reintentar</button>');
+    c.appendChild(p);
+  }), 1000);
+  if (!EN_GOOGLE && !PROGRAMA) { pedirEnlace(''); }
+  else if (D === null) {
+    empezar();
+  } else if (!D.ok && D.pedirClave) { pedirClave(''); }
+  else if (!D.ok) { $('vista').innerHTML = '<div class="msg error">' + esc((D && D.texto) || 'No se ha podido cargar. Recarga la página.') + '</div>'; $('recargar').hidden = true; }
+  else { cabecera(); pestanas(); pintar(); }
+  pie();
+  if (D && D.ok !== false && rol) setTimeout(() => api('horas').catch(() => {}), 1500);
+  if (D && D.ok !== false && rol === 'empresa') setTimeout(() => api('enlaces').catch(() => {}), 3000);   // «Enlaces» a punto antes de pulsarla
+})();
+</script>
+</body>
+</html>
