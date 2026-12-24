@@ -332,6 +332,7 @@
   $('recargar').addEventListener('click', () => { refrescar(); });
 
   function ir(v) {
+    cargaId++;   // lo que siga cargando de la pestaña anterior ya no se pinta encima de esta
     if (v === 'plantilla') { PL = null; plEdita = 0; }   // la plantilla, siempre recién leída
     const deFichar = vista === 'fichar' && v !== 'fichar';
     vista = v; pestanas(); window.scrollTo(0, 0);
